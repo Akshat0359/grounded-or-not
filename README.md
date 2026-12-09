@@ -1,5 +1,7 @@
 # Grounded or not
 
+[Open the live checker](https://akshat0359.github.io/grounded-or-not/)
+
 A small Node.js checker that compares an AI answer with a policy document. It labels each claim **supported** or **unsupported** and quotes the original policy sentence for every supported claim. **Unsupported** means the checker couldn’t find enough evidence.
 
 ## Run it
