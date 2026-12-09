@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
-import { checkAnswer } from "./checker.mjs";
+import { checkAnswer, findPolicyEvidence } from "./checker.mjs";
+import { scenarios } from "./examples/scenarios.mjs";
 
 test("matches a sentence with normalized case and known wording", () => {
   const policy = "You may renew a tool loan if nobody is waiting.";
@@ -87,6 +88,62 @@ test("empty inputs produce sensible results", () => {
   assert.deepEqual(checkAnswer("", "You may renew."), [
     { claim: "You may renew.", verdict: "unsupported", evidence: null },
   ]);
+});
+
+const expectedScenarios = {
+  returns: {
+    verdicts: ["supported", "unsupported", "supported", "unsupported"],
+    quote: "You may return unused items within thirty days of delivery.",
+  },
+  expenses: {
+    verdicts: ["supported", "unsupported", "unsupported"],
+    quote: "Managers may approve reimbursements under $200.",
+  },
+  access: {
+    verdicts: ["supported", "unsupported", "supported"],
+    quote: "If a staff member is present, guests are permitted to enter the studio.",
+  },
+};
+
+for (const { id, label, policy, answer, question } of scenarios) {
+  test(`${label} checks paraphrases and preserves qualifiers`, () => {
+    const expected = expectedScenarios[id];
+    assert.deepEqual(checkAnswer(policy, answer).map(({ verdict }) => verdict), expected.verdicts);
+    assert.equal(findPolicyEvidence(policy, question)[0], expected.quote);
+  });
+}
+
+test("formatting and equivalent inclusive limits still quote the original policy", () => {
+  const policy = "Members may borrow **at most two** kits.";
+  const claim = "Members are allowed to borrow up to 2 kits!";
+  assert.deepEqual(checkAnswer(policy, claim), [
+    { claim, verdict: "supported", evidence: policy },
+  ]);
+});
+
+test("different actors, quantities, time units, and obligations stay distinct", () => {
+  const policy = "Only employees must return 2 kits within 3 business days.";
+  const answer = [
+    "Only members must return 2 kits within 3 business days.",
+    "Only employees must return 3 kits within 3 business days.",
+    "Only employees must return 2 kits within 3 calendar days.",
+    "Only employees should return 2 kits within 3 business days.",
+  ].join(" ");
+  assert.deepEqual(checkAnswer(policy, answer).map(({ verdict }) => verdict), [
+    "unsupported", "unsupported", "unsupported", "unsupported",
+  ]);
+});
+
+test("question search with no relevant text returns no evidence", () => {
+  const policy = "Can I borrow a telescope? You may borrow a tool for seven days.";
+  assert.deepEqual(findPolicyEvidence(policy, "Can I borrow a telescope?"), []);
+  assert.deepEqual(findPolicyEvidence(policy, "What does the policy say?"), []);
+});
+
+test("a quantity question ranks a matching limit above a general permission", () => {
+  const limit = "Riders may rent at most two bicycles.";
+  const policy = `Riders may rent bicycles if helmets are available. ${limit}`;
+  assert.equal(findPolicyEvidence(policy, "How many bicycles may riders rent?")[0], limit);
 });
 
 const cliPath = fileURLToPath(new URL("./check.mjs", import.meta.url));

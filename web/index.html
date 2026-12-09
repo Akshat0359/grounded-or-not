@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Grounded or not</title>
+    <link rel="stylesheet" href="/styles.css">
+    <script type="module" src="/app.mjs"></script>
+  </head>
+  <body>
+    <header class="masthead">
+      <div class="page intro">
+        <h1>Grounded or not<span aria-hidden="true">.</span></h1>
+        <p>Check an AI answer against a policy, or ask a question to find the relevant rules.</p>
+      </div>
+    </header>
+
+    <main class="page">
+      <div class="toolbar">
+        <div class="modes" role="group" aria-label="Checker mode">
+          <button type="button" data-mode="check" aria-pressed="true">Check answer</button>
+          <button type="button" data-mode="ask" aria-pressed="false">Ask a question</button>
+        </div>
+        <label class="sample" for="example">
+          Sample
+          <select id="example" disabled>
+            <option value="custom" disabled>Custom inputs</option>
+            <optgroup label="Library loans">
+              <option value="mixed" selected>Library loans · mixed</option>
+              <option value="supported">Library loans · supported</option>
+              <option value="unsupported">Library loans · unsupported</option>
+            </optgroup>
+            <optgroup id="other-samples" label="Other policies"></optgroup>
+          </select>
+        </label>
+      </div>
+
+      <div class="workspace">
+        <form id="checker" class="panel">
+          <div class="field">
+            <label for="policy">Policy document</label>
+            <textarea id="policy" rows="6" spellcheck="false" placeholder="Paste the policy text here."></textarea>
+          </div>
+          <div class="field">
+            <label id="input-label" for="input">AI answer</label>
+            <textarea id="input" rows="4" spellcheck="false"
+              placeholder="Paste an AI answer to check." aria-describedby="input-hint"></textarea>
+            <p id="input-hint" class="hint">Use separate sentences or bullets for separate claims.</p>
+          </div>
+          <button class="submit" type="submit"><span id="submit-label">Check claims</span> <span aria-hidden="true">→</span></button>
+        </form>
+
+        <section class="panel evidence" aria-labelledby="results-heading">
+          <div class="results-header">
+            <h2 id="results-heading">Verdicts</h2>
+            <p id="summary" role="status">Loading sample…</p>
+          </div>
+          <ol id="results" class="results"></ol>
+          <p id="result-note" class="hint">Unsupported means the checker couldn’t find enough evidence.</p>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

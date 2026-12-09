@@ -12,6 +12,8 @@ node check.mjs
 
 That runs the mixed example. To check your own UTF-8 text files, run `node check.mjs "policy.txt" "answer.txt"`. A completed check exits with status 0, including when some claims are unsupported. Invalid arguments, unreadable files, and answers with zero claims exit with status 1.
 
+For the browser version, run `node serve.mjs` and open the local address it prints. Use **Check answer** to verify claims, or **Ask a question** to find relevant policy sentences. Paste your own policy or choose a sample. The browser evaluates both modes locally.
+
 | Example | Command | Expected verdicts |
 | --- | --- | --- |
 | Fully supported | `node check.mjs examples/library-policy.txt examples/supported.txt` | 2 supported |
@@ -19,6 +21,8 @@ That runs the mixed example. To check your own UTF-8 text files, run `node check
 | Mixed | `node check.mjs examples/library-policy.txt examples/mixed.txt` | 2 supported, 1 unsupported |
 
 Run the tests with `node --test`.
+
+The browser also includes retail returns, travel expenses, and studio access. These examples exercise a return window, an approval limit, and a condition that applies to guests.
 
 ## Walk through the mixed example
 
@@ -31,10 +35,12 @@ The checker reads the Lantern Library policy and treats each of the answer’s t
 ## How matching works
 
 1. Break both files into text blocks at blank lines, simple Markdown headings, and list markers. Node’s English sentence segmenter splits each block into sentences. A list item can contain several sentences.
-2. Build a lookup table of policy sentences. For comparison, normalize case, spacing, curly apostrophes, and a final period or exclamation mark. Standardize three wordings: “you are allowed to” to “you may,” “you are required to” to “you must,” and “no one” to “nobody.” Skip policy sentences that end in a question mark.
+2. Build a lookup table of policy sentences. Standardize formatting and a small set of wording differences, such as “is permitted to” and “may,” “booking” and “reservation,” and “forty-eight hours” and “48 hours.” A simple opening condition can move to the end for comparison. The comparison keeps the condition itself, the policy actor, the number, the time unit, and the type of limit.
 3. Look up each normalized claim as a whole. An exact lookup hit supplies the original policy sentence as evidence. When several policy sentences have the same key, the checker quotes the first one.
 
-**Where it fails.** Compound sentences receive one verdict, and a valid paraphrase can miss the lookup. Evidence spread across several sentences can also be missed. Surrounding exceptions or conflicting rules can make a matched sentence misleading.
+Question mode separately ranks policy sentences by meaningful words shared with the question and shows up to three originals. If equally relevant sentences match a question about quantity or duration, it prefers a quote with that kind of measurement. A relevant quote can still leave part of a question unanswered.
+
+**Where it fails.** Compound sentences receive one verdict, and a valid paraphrase can miss the lookup. Evidence spread across several sentences can also be missed. Surrounding exceptions or conflicting rules can make a matched sentence misleading. Question search works best with one topic at a time.
 
 **One improvement.** Check for an exception in the sentence following a policy match before issuing a supported verdict.
 
@@ -45,9 +51,14 @@ The checker reads the Lantern Library policy and treats each of the answer’s t
 | `check.mjs` | Reads the two files and prints the verdicts and evidence. |
 | `checker.mjs` | Splits text into claims and looks up supporting sentences. |
 | `checker.test.mjs` | Tests matching, condition preservation, original quotes, and the CLI. |
+| `serve.mjs` | Serves the browser app on a loopback address. |
+| `web/index.html` | Lays out the editors, modes, and evidence panel. |
+| `web/app.mjs` | Connects the browser controls to the checker and question search. |
+| `web/styles.css` | Styles the browser interface and adapts the layout to small screens. |
 | `examples/library-policy.txt` | Original fictional policy shared by all three examples. |
 | `examples/supported.txt` | Two claims supported by the policy, including a conditional renewal. |
 | `examples/unsupported.txt` | Two claims for which the checker finds no supporting sentence. |
 | `examples/mixed.txt` | Three claims, including the renewal claim with its condition dropped. |
+| `examples/scenarios.mjs` | Three additional fictional policies with answers and questions. |
 | `.gitignore` | Excludes local environment files, dependencies, and private inputs named `*.local.txt`. |
 | `README.md` | Commands, walkthrough, and matching limits. |
