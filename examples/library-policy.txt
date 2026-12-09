@@ -1,0 +1,6 @@
+# Lantern Library tool-lending policy
+
+You may renew a tool loan if nobody is waiting.
+You must return borrowed tools to the front desk.
+You may borrow up to two tools at a time.
+Reservations expire after 48 hours.

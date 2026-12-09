@@ -1,0 +1,2 @@
+You are allowed to renew a tool loan if no one is waiting.
+You may borrow up to two tools at a time.
