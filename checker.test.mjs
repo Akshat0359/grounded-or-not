@@ -147,6 +147,35 @@ test("a quantity question ranks a matching limit above a general permission", ()
 });
 
 const cliPath = fileURLToPath(new URL("./check.mjs", import.meta.url));
+const examplePolicyPath = fileURLToPath(new URL("./examples/library-policy.txt", import.meta.url));
+
+const cliExamples = [
+  ["supported", ["SUPPORTED", "SUPPORTED"], [
+    "You may renew a tool loan if nobody is waiting.",
+    "You may borrow up to two tools at a time.",
+  ]],
+  ["unsupported", ["UNSUPPORTED", "UNSUPPORTED"], []],
+  ["mixed", ["UNSUPPORTED", "SUPPORTED", "SUPPORTED"], [
+    "Reservations expire after 48 hours.",
+    "You must return borrowed tools to the front desk.",
+  ]],
+];
+
+for (const [name, expectedVerdicts, expectedQuotes] of cliExamples) {
+  test(`the CLI reports each verdict and quote for the ${name} example files`, () => {
+    const answerPath = fileURLToPath(new URL(`./examples/${name}.txt`, import.meta.url));
+    const result = spawnSync(process.execPath, [cliPath, examplePolicyPath, answerPath], {
+      encoding: "utf8",
+    });
+
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(result.stderr, "");
+    const verdicts = Array.from(result.stdout.matchAll(/^\d+\. (SUPPORTED|UNSUPPORTED) \|/gmu), ([, verdict]) => verdict);
+    const quotes = Array.from(result.stdout.matchAll(/^   Policy: (.+)$/gmu), ([, quote]) => JSON.parse(quote));
+    assert.deepEqual(verdicts, expectedVerdicts);
+    assert.deepEqual(quotes, expectedQuotes);
+  });
+}
 
 test("the default CLI run prints mixed verdicts and original policy quotes", () => {
   const result = spawnSync(process.execPath, [cliPath], { encoding: "utf8" });
